@@ -10,6 +10,7 @@ import dsm.oissbackend.oiss.monitor.facade.MonitorJsonPathRuleFacade
 import dsm.oissbackend.oiss.monitor.facade.MonitorQuotaFacade
 import dsm.oissbackend.oiss.monitor.facade.MonitorQuotaPatternFacade
 import dsm.oissbackend.oiss.monitor.facade.MonitorSchemaFacade
+import dsm.oissbackend.oiss.monitor.exception.MonitorUrlTooLongException
 import dsm.oissbackend.oiss.monitor.persistent.entity.Monitor
 import dsm.oissbackend.oiss.monitor.persistent.entity.MonitorCredential
 import dsm.oissbackend.oiss.monitor.persistent.entity.MonitorErrorPattern
@@ -59,7 +60,7 @@ class MonitorService(
 
     @Transactional
     fun createMonitor(request: CreateMonitorRequest): CreateMonitorResponse {
-        val encryptedUrl = cryptoUtil.encrypt(request.url)
+        val encryptedUrl = encryptUrl(request.url)
 
         // Monitor
         val monitor = Monitor(
@@ -204,7 +205,7 @@ class MonitorService(
 
     @Transactional
     fun updateMonitor(monitorId: Long, request: UpdateMonitorRequest): UpdateMonitorResponse {
-        val encryptedUrl = cryptoUtil.encrypt(request.url)
+        val encryptedUrl = encryptUrl(request.url)
 
         val monitor = monitorFacade.findByMonitorId(monitorId)
 
@@ -488,5 +489,18 @@ class MonitorService(
             summary = summary,
             monitors = monitors,
         )
+    }
+
+    private fun encryptUrl(url: String): String {
+        if (url.toByteArray(Charsets.UTF_8).size > MAX_URL_BYTES) {
+            throw MonitorUrlTooLongException
+        }
+        return cryptoUtil.encrypt(url)
+    }
+
+    companion object {
+        // tbl_monitor.encrypted_url(VARCHAR(512))에 들어가는 평문 URL 최대 바이트 수.
+        // 암호문 = Base64(IV 12바이트 + 평문 + GCM 태그 16바이트) = 4 * ceil((n + 28) / 3)자 ≤ 512 → n ≤ 356
+        private const val MAX_URL_BYTES = 356
     }
 }
