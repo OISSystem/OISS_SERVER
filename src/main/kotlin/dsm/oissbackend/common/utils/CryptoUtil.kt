@@ -2,19 +2,17 @@ package dsm.oissbackend.common.utils
 
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
-import java.nio.charset.StandardCharsets
 import java.security.SecureRandom
 import java.util.*
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 @Component
 class CryptoUtil(
     @Value("\${oiss.util.crypto.secret}")
-    val secret: String
+    secret: String
 ) {
 
     private val key: SecretKey = createKey(secret)
@@ -65,25 +63,5 @@ class CryptoUtil(
             }
             return SecretKeySpec(keyBytes, "AES")
         }
-    }
-
-    fun encryptAES256(
-        text: String,
-        initializationVector: String, // 초기화 벡터 16byte = 16char
-    ): String {
-        if (secret.length != 32 || initializationVector.length != 16) {
-            try {
-                throw RuntimeException("encryptionKey length must be 32 and initializationVector length must be 16")
-            } catch (e: Exception) {
-                throw RuntimeException(e)
-            }
-        }
-
-        val cipher = Cipher.getInstance("AES")
-        val keySpec = SecretKeySpec(secret.toByteArray(), "AES")
-        val ivParamSpec = IvParameterSpec(initializationVector.toByteArray())
-        cipher.init(Cipher.ENCRYPT_MODE, keySpec, ivParamSpec)
-        val encrypted = cipher.doFinal(text.toByteArray(StandardCharsets.UTF_8))
-        return Base64.getEncoder().encodeToString(encrypted)
     }
 }
